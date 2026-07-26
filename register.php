@@ -1,99 +1,302 @@
 <?php
 session_start();
-include 'includes/db.php';
+include("includes/db.php");
 
 $errors = [];
-$success = "";
 
 if(isset($_POST['register'])){
 
-    $name  = trim($_POST['name']);
-    $email = trim($_POST['email']);
-    $addr  = trim($_POST['addr']);
-    $phone = trim($_POST['phone']);
+    $name  = mysqli_real_escape_string($con, trim($_POST['name']));
+    $email = mysqli_real_escape_string($con, trim($_POST['email']));
+    $addr  = mysqli_real_escape_string($con, trim($_POST['addr']));
+    $phone = mysqli_real_escape_string($con, trim($_POST['phone']));
     $pass  = $_POST['pass'];
     $cpass = $_POST['cpass'];
 
-    // Validation
-    if(empty($name) || empty($email) || empty($addr) || empty($phone) || empty($pass)){
+    if(empty($name) || empty($email) || empty($addr) || empty($phone) || empty($pass) || empty($cpass)){
         $errors[] = "All fields are required.";
     }
 
-    if(!filter_var($email, FILTER_VALIDATE_EMAIL)){
-        $errors[] = "Invalid email format.";
+    if(!filter_var($email,FILTER_VALIDATE_EMAIL)){
+        $errors[] = "Please enter a valid email.";
     }
 
     if(strlen($pass) < 6){
         $errors[] = "Password must be at least 6 characters.";
     }
 
-    if($pass !== $cpass){
+    if($pass != $cpass){
         $errors[] = "Passwords do not match.";
     }
 
-    // Check duplicate email
     $check = mysqli_query($con,"SELECT * FROM user WHERE email='$email'");
+
     if(mysqli_num_rows($check) > 0){
         $errors[] = "Email already registered.";
     }
 
-    // If no errors
     if(empty($errors)){
 
-        $hashed_pass = password_hash($pass, PASSWORD_DEFAULT);
+        // $hash = password_hash($pass,PASSWORD_DEFAULT);
 
-        mysqli_query($con,"INSERT INTO user(user_name,email,addres,phone,pass)
-        VALUES('$name','$email','$addr','$phone','$hashed_pass')");
+        mysqli_query($con,"
+        INSERT INTO user
+        (
+            user_name,
+            email,
+            addres,
+            phone,
+            pass
+        )
+        VALUES
+        (
+            '$name',
+            '$email',
+            '$addr',
+            '$phone',
+            '$hash'
+        )
+        ");
 
-        // Auto Login Immediately
         $user = mysqli_query($con,"SELECT * FROM user WHERE email='$email'");
+
         $_SESSION['user'] = mysqli_fetch_assoc($user);
 
-        header("Location: index.php");
+        header("Location:index.php");
         exit();
     }
 }
 ?>
 
-<?php include 'includes/header.php'; ?>
+<?php include("includes/header.php"); ?>
 
-<div class="container my-5">
+<div class="container py-5">
+
 <div class="row justify-content-center">
-<div class="col-md-6">
 
-<div class="card shadow p-4">
+<div class="col-lg-6">
 
-<h3 class="text-center mb-3">Create Account</h3>
+<div class="card shadow border-0">
+
+<div class="card-body p-5">
+
+<h2 class="text-center fw-bold mb-4">
+
+Create Account
+
+</h2>
 
 <?php
-if(!empty($errors)){
-    foreach($errors as $e){
-        echo "<div class='alert alert-danger'>$e</div>";
-    }
+foreach($errors as $error){
+?>
+
+<div class="alert alert-danger">
+
+<?php echo $error; ?>
+
+</div>
+
+<?php
 }
 ?>
 
-<form method="POST" autocomplete="off">
-    <input name="name" class="form-control mb-3" placeholder="Full Name" required>
+<form method="POST">
 
-    <input name="email" type="email" class="form-control mb-3" placeholder="Email" required>
+<div class="mb-3">
 
-    <input name="addr" class="form-control mb-3" placeholder="Address" required>
+<label class="form-label">
 
-    <input name="phone" pattern="[0-9]{10}" class="form-control mb-3" placeholder="10 Digit Phone" required>
+Full Name
 
-    <input name="pass" type="password" class="form-control mb-3" placeholder="Password (min 6 chars)" required>
+</label>
 
-    <input name="cpass" type="password" class="form-control mb-3" placeholder="Confirm Password" required>
+<input
+type="text"
+name="name"
+class="form-control"
+placeholder="Enter Full Name"
+required>
 
-    <button name="register" class="btn btn-success w-100">
-        Register & Login
-    </button>
+</div>
+
+<div class="mb-3">
+
+<label class="form-label">
+
+Email
+
+</label>
+
+<input
+type="email"
+name="email"
+class="form-control"
+placeholder="Enter Email"
+required>
+
+</div>
+
+<div class="mb-3">
+
+<label class="form-label">
+
+Address
+
+</label>
+
+<textarea
+name="addr"
+class="form-control"
+rows="3"
+placeholder="Enter Address"
+required></textarea>
+
+</div>
+
+<div class="mb-3">
+
+<label class="form-label">
+
+Phone Number
+
+</label>
+
+<input
+type="text"
+name="phone"
+class="form-control"
+maxlength="10"
+pattern="[0-9]{10}"
+placeholder="Enter Mobile Number"
+required>
+
+</div>
+
+<div class="mb-3">
+
+<label class="form-label">
+
+Password
+
+</label>
+
+<div class="input-group">
+
+<input
+type="password"
+name="pass"
+id="password"
+class="form-control"
+placeholder="Enter Password"
+required>
+
+<button
+type="button"
+class="btn btn-outline-secondary"
+onclick="togglePassword('password','eye1')">
+
+<i id="eye1" class="bi bi-eye"></i>
+
+</button>
+
+</div>
+
+</div>
+
+<div class="mb-4">
+
+<label class="form-label">
+
+Confirm Password
+
+</label>
+
+<div class="input-group">
+
+<input
+type="password"
+name="cpass"
+id="confirmPassword"
+class="form-control"
+placeholder="Confirm Password"
+required>
+
+<button
+type="button"
+class="btn btn-outline-secondary"
+onclick="togglePassword('confirmPassword','eye2')">
+
+<i id="eye2" class="bi bi-eye"></i>
+
+</button>
+
+</div>
+
+</div>
+
+<button
+type="submit"
+name="register"
+class="btn btn-success w-100">
+
+Create Account
+
+</button>
+
 </form>
 
-</div>
-</div>
-</div>
+<hr>
+
+<p class="text-center mb-0">
+
+Already have an account?
+
+<a href="login.php">
+
+Login Here
+
+</a>
+
+</p>
+
 </div>
 
-<?php include 'includes/footer.php'; ?>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+function togglePassword(inputId,iconId){
+
+    let input=document.getElementById(inputId);
+
+    let icon=document.getElementById(iconId);
+
+    if(input.type==="password"){
+
+        input.type="text";
+
+        icon.classList.remove("bi-eye");
+
+        icon.classList.add("bi-eye-slash");
+
+    }else{
+
+        input.type="password";
+
+        icon.classList.remove("bi-eye-slash");
+
+        icon.classList.add("bi-eye");
+
+    }
+
+}
+
+</script>
+
+<?php include("includes/footer.php"); ?>
